@@ -51,8 +51,14 @@ function layout(){
 addEventListener('resize',layout);
 
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),ease=x=>(x=clamp(x,0,1),x*x*(3-2*x));
-let bits=[],ropes=[],rise=0,flurry=1,bowT=-9,bowK=0,last=0;
-const dots=Array.from({length:26},(_,i)=>[90+i*389%900,i*617%1200,3+i%3,46+i*37%40,i]);
+let bits=[],ropes=[],rise=0,bowT=-9,bowK=0,last=0;
+// 배경 눈. 음표 눈과 크기는 같고, 테두리 없이 한 톤 어두운 색으로 천천히 내린다. 떨어질 때마다 자리·빠르기를 새로 뽑는다
+// 자리는 아무 데나 네 곳 뽑아 다른 눈과 가장 먼 곳(뭉치지만 않게)
+const DIM='#c0c8ce',dots=[],R=(a,b)=>a+Math.random()*(b-a);
+function drop(d,y0,y1){let best=-1;
+  for(let k=0;k<4;k++){const x=R(110,968),y=R(y0,y1),m=Math.min(300,...dots.map(o=>o===d?300:Math.hypot(o.x-x,o.y-y)));if(m>best){best=m;d.x=x;d.y=y}}
+  d.v=R(55,105);d.w=R(.3,.8);d.p=R(0,6.3);return d}
+for(let i=0;i<20;i++)dots.push(drop({},0,1150));
 on('start',g=>{bowT=-9;ropes=[];g.notes.forEach((n,i)=>{if(n.duo){const h=g.notes[i+1];n.mate=h;h.mate=n}});S.forEach(a=>a.mate=-1)});
 on('hit',n=>{
   const a=S[n.lane],t=now(),o=n.mate;
@@ -127,10 +133,10 @@ function draw(t,T){
   const dt=clamp(t-last,0,.1);last=t;
   S.forEach((a,i)=>move(a,i,t,T,dt));
   cx.setTransform(1,0,0,1,0,0);cx.drawImage(back,0,0);cx.setTransform(V.s,0,0,V.s,V.ox,V.oy);
-  // 고르는 동안에만 먼 데서 잔눈이 온다. 노래가 시작되면 그쳐서, 내리는 눈은 악보뿐이다
-  flurry=clamp(flurry+(game?-dt*2:dt*.6),0,1);
-  if(flurry>0&&!calm.matches){const top=-V.oy/V.s-10,H=1100-top;cx.fillStyle='#fff';cx.beginPath();
-    for(const[x,y,r,v,i]of dots){const X=x+Math.sin(t*.5+i)*16,Y=top+(y+t*v)%H;cx.moveTo(X+r*flurry,Y);cx.arc(X,Y,r*flurry,0,7)}cx.fill()}
+  // 배경 눈: 고를 때도 노래할 때도 사람들 뒤에서 계속 내리다가 눈밭 뒤로 진다
+  {const top=-V.oy/V.s-26,H=1062-top;cx.fillStyle=DIM;cx.beginPath();
+    for(const d of dots){if(!calm.matches)d.y+=d.v*dt;if(d.y>H)drop(d,-160,0);
+      const k=24*clamp((H-d.y)/70,0,1),X=d.x+Math.sin(t*d.w+d.p)*(calm.matches?0:14),Y=top+d.y;cx.moveTo(X+k,Y);cx.arc(X,Y,k,0,7)}cx.fill()}
   // 맞춘 만큼 눈밭이 높아진다
   if(game)rise+=(70*game.hit/game.notes.length-rise)*(calm.matches?1:1-Math.exp(-dt*2));
   if(rise>.3){cx.save();cx.beginPath();cx.rect(69.8,0,940.4,1401);cx.clip();cx.drawImage(field,68,1060-rise,field.width/V.s,field.height/V.s);cx.restore()}
