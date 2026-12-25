@@ -2,3 +2,5 @@
 src/voice/v/
 src/voice/out/
 __pycache__/
+tmp/
+BRIEF.md
