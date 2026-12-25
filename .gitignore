@@ -1,0 +1,4 @@
+.DS_Store
+src/voice/v/
+src/voice/out/
+__pycache__/

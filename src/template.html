@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>캐롤 합창단</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap">
+<style>
+:root{--ink:#000;--wood:#b29c80;--rug:#60705f;--robe:#a34040;--snow:#fff;--s:.4}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--wood);overscroll-behavior:none}
+body{font-family:Gaegu,"Apple SD Gothic Neo",sans-serif;font-weight:700;color:var(--snow);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+/* 내가 들고 있는 종이. 크기는 전부 그림 좌표(1080×1920)에 비례 */
+#sheet{position:fixed;left:50%;top:var(--top);width:calc(var(--s)*1080px);height:calc(var(--s)*1900px);margin-left:calc(var(--s)*-540px);transition:transform .7s cubic-bezier(.3,.9,.3,1);pointer-events:none;color:#000}
+#sheet.play{transform:translateY(calc(var(--s)*350px))}
+#sheet svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.panel{position:absolute;left:calc(var(--s)*195px);right:calc(var(--s)*195px);top:calc(var(--s)*44px);pointer-events:auto;transition:opacity .3s,visibility .3s}
+#play{text-align:center}
+#sheet.play #home,#sheet:not(.play) #play{opacity:0;visibility:hidden}
+#title{font-size:calc(var(--s)*50px);line-height:1.15;text-align:center;margin-top:calc(var(--s)*34px);color:var(--robe);white-space:nowrap}
+button{font:inherit;line-height:1;white-space:nowrap;cursor:pointer;touch-action:manipulation;color:#000}
+#songs{list-style:none;padding:0}
+#songs button{display:block;width:100%;height:calc(var(--s)*102px);padding:0;border:0;border-bottom:max(1px,calc(var(--s)*3px)) solid #000;background:none;font-size:calc(var(--s)*52px);text-align:left}
+#songs button:hover,#songs button:active{color:var(--robe)}
+#stop{min-height:max(40px,calc(var(--s)*92px));padding:0 calc(var(--s)*40px);border:max(1.5px,calc(var(--s)*4px)) solid #000;border-radius:calc(var(--s)*26px);background:var(--robe);color:#fff;font-size:max(15px,calc(var(--s)*44px))}
+button:focus-visible{outline:3px solid var(--robe);outline-offset:2px}
+#lyric{font-size:calc(var(--s)*62px);line-height:1.15;min-height:2.3em;text-wrap:balance}
+#lyric span{display:inline-block}
+#lyric i{font-style:normal;opacity:.4}
+#lyric i.on{opacity:1}
+.meta{display:flex;align-items:center;justify-content:center;gap:calc(var(--s)*40px);margin-top:calc(var(--s)*16px);font-size:max(15px,calc(var(--s)*44px));font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){#sheet,.panel{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="창밖에서 노래하는 일곱 명의 합창단. 왼쪽부터 도 레 미 파 솔 라 시"></canvas>
+<div id="sheet">
+  <svg viewBox="0 0 1080 1900" aria-hidden="true">
+    <defs><filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></defs>
+    <g filter="url(#rough)" stroke="#000" stroke-width="5" stroke-linejoin="round">
+      <path fill="#fff" d="M128 8 L952 0 L962 1900 L118 1900Z"/>
+    </g>
+  </svg>
+  <section class="panel" id="home" aria-label="곡 고르기">
+    <ul id="songs"></ul>
+    <p id="title" role="status"></p>
+  </section>
+  <section class="panel" id="play">
+    <p id="lyric"></p>
+    <div class="meta"><span id="count"></span><button id="stop">그만</button></div>
+  </section>
+</div>
+<script>
+const ART=/*ART*/;
+const VOICES=/*VOICES*/;
+/* ───────── 악보 ───────── */
+/*SONGS*/
+const SPEED=430,OK=.17;
+const PC={c:0,d:2,e:4,f:5,g:7,a:9,b:11},hz=m=>440*2**((m-69)/12),num=x=>x.includes('/')?x.split('/').reduce((a,b)=>a/b):+x;
+const midi=s=>12*(+s.at(-1)+1)+PC[s[0]]+(s[1]==='#'?1:0),laneOf=m=>[0,0,1,1,2,3,3,4,4,5,5,6][m%12];
+// 코드: 오르골 반주용 음(첫 음이 베이스)
+const CH={C:[48,64,67,72],F:[53,65,69,72],G:[55,62,67,71],D:[50,62,66,69],Dm:[50,65,69,74],A:[45,61,64,69],Am:[45,64,69,72],Em:[52,64,67,71],B:[47,63,66,69]};
+/* 곡 → 음표. 두 명이 같이 부르는 자리: 정해준 곳(duet)이나 긴 음(long 이상)에 코드에서 3~9반음 아래(없으면 위) 음을 붙인다 */
+for(const s of SONGS){
+  s.ch=s.chords.split(' ').flatMap(c=>{const[n,k]=c.split('*');return Array(+(k||1)).fill(n)});s.notes=[];let t=0;
+  s.lines.forEach((l,line)=>l.split(' ').forEach(k=>{const[p,du,w]=k.split(':'),d=num(du);
+    if(p!=='r'){const m=midi(p);let h=null;
+      if(s.duet)h=s.duet[t]?midi(s.duet[t]):null;
+      else if(d>=s.long-.01){const c=CH[s.ch[Math.floor(t+.01)]].map(x=>x%12).filter(x=>[0,2,4,5,7,9,11].includes(x));
+        for(const g of[-3,-4,-5,-6,-7,-8,-9,3,4,5,7]){const x=m+g;if(x>=55&&x<=77&&c.includes((x+120)%12)&&laneOf(x)!==laneOf(m)){h=x;break}}}
+      s.notes.push({m,lane:laneOf(m),beat:t,d,w,line,duo:h!==null});
+      if(h!==null)s.notes.push({m:h,lane:laneOf(h),beat:t,d,line})}
+    t+=d}));
+  s.total=t}
+/* ───────── 소리 ───────── */
+let ac,voiceBus,bellBus,master;
+// 실제 음성에서 만든 '아' 샘플(s + 미디 번호). 압축 때 생긴 앞쪽 무음은 잘라서 재생
+const SMP={},dec=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100);
+const ready=Promise.all(Object.entries(VOICES).map(([k,b])=>new Promise(ok=>{
+  const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer;
+  dec.decodeAudioData(u,buf=>{const d=buf.getChannelData(0);let i=0;while(i<9000&&Math.abs(d[i])<.012)i++;SMP[k]={buf,off:Math.max(0,i/buf.sampleRate-.004)};ok()},ok)})));
+function initAudio(){
+  if(ac){ac.resume();return}
+  try{navigator.audioSession.type='playback'}catch(e){}
+  ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  master=ac.createDynamicsCompressor();master.threshold.value=-14;master.connect(ac.destination);
+  const len=ac.sampleRate*1.8|0,ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}
+  const rev=ac.createConvolver();rev.buffer=ir;const wet=ac.createGain();wet.gain.value=.32;rev.connect(wet).connect(master);
+  voiceBus=ac.createGain();voiceBus.connect(master);voiceBus.connect(rev);
+  ac.resume();
+}
+function part(k,dur,vol,pan){
+  const s=SMP[k];if(!s)return;const at=ac.currentTime,g=ac.createGain(),n=ac.createBufferSource(),end=at+dur;n.buffer=s.buf;
+  g.gain.setValueAtTime(vol,at);g.gain.setValueAtTime(vol,end);g.gain.setTargetAtTime(0,end,.055);
+  let o=n.connect(g);if(ac.createStereoPanner){const q=ac.createStereoPanner();q.pan.value=pan;o=g.connect(q)}
+  o.connect(voiceBus);n.start(at,s.off);n.stop(end+.45);
+}
+function sing(m,dur){part('s'+m,dur,.72,(laneOf(m)-3)*.14)}
+function bell(m,at,v){
+  [[1,1,1.1],[4,.22,.35]].forEach(([r,a,t])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz(m)*r;
+    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(v*a,at+.004);g.gain.exponentialRampToValueAtTime(.0001,at+t);o.connect(g).connect(bellBus);o.start(at);o.stop(at+t+.05)});
+}
+function accompany(t0,B,s,lead){
+  bellBus=ac.createGain();bellBus.connect(master);
+  for(let i=0;i<lead;i++)bell(i?79:84,t0-(lead-i)*B,.12);
+  s.ch.forEach((c,i)=>{const t=t0+i*B,k=((i-s.pick)%s.m+s.m)%s.m,[b,...up]=CH[c],on=k===0||(s.m===4&&k===2)||(i&&s.ch[i-1]!==c);
+    if(on)bell(b,t,.17);
+    if(s.arp)[0,1,2].forEach(j=>(j||!on)&&bell(up[j]+12,t+j*B/3,.05));
+    else if(!on)up.forEach(m=>bell(m+12,t,.035))});
+}
+
+/* ───────── 그림 ───────── */
+const cv=document.getElementById('c'),cx=cv.getContext('2d'),$=id=>document.getElementById(id);
+const V={s:1,ox:0,oy:0};let back,front,snowSp;
+/* 키는 원본 그림 그대로. 높은 옥타브를 부를 때는 옷자락이 늘어나 커지고, 낮은 옥타브에서는 움츠린다 */
+const mapPts=(d,f)=>d.replace(/(-?[\d.]+) (-?[\d.]+)/g,(_,x,y)=>x+' '+f(+y).toFixed(1));
+const look=a=>({box:a.box,els:a.els.map(e=>[new Path2D(e.d),e])});
+function tall(a,dh){
+  const ys=[...a.els[0].d.matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map(m=>+m[1]),T=Math.min(...ys),B=Math.max(...ys)-62,q=(B-T+dh)/(B-T),b=a.box;
+  return{box:[b[0],b[1]-dh,b[2],b[3]],els:a.els.map((e,j)=>[new Path2D(mapPts(e.d,j<2?y=>y<B?B-(B-y)*q:y:y=>y-dh)),e])}}
+const S=ART.singers.map((a,i)=>({z:a.z,x:a.x,tip:a.tip,looks:[look(a.def),look(a.sing),i<4?tall(a.sing,a.tip[1]-690+i*20):null,i>3?tall(a.sing,-75):null],until:-1,t:-9,red:-9,v:1}));
+const Z=[...S].sort((a,b)=>a.z-b.z);
+const layer=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return[c,c.getContext('2d')]};
+function paint(g,p,e){if(e.f){g.fillStyle=e.f;g.fill(p)}else{g.strokeStyle='#000';g.lineWidth=e.w;g.lineCap=e.c==1?'round':'butt';g.stroke(p)}}
+function poly(g,pts,fill){g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle='#000';g.lineWidth=4;g.stroke()}
+function layout(){
+  const dpr=Math.min(devicePixelRatio||1,2.5),W=innerWidth,H=innerHeight,c=Math.min(W/1080,H/1920);
+  cv.width=W*dpr;cv.height=H*dpr;
+  V.s=c*dpr;V.ox=Math.round((W-1080*c)/2*dpr);V.oy=Math.round((H-1920*c)*.45*dpr);
+  const r=document.documentElement.style;r.setProperty('--s',c);r.setProperty('--top',V.oy/dpr+1110*c+'px');
+  let g;const set=g=>{g.setTransform(V.s,0,0,V.s,V.ox,V.oy);g.lineJoin='miter'};
+  [back,g]=layer(cv.width,cv.height);set(g);
+  // 원본 레이어 순서: 하늘·눈밭·문은 사람 뒤, 창턱·바닥·러그는 사람 앞. 화면이 더 넓거나 길면 선을 연장
+  const F=4000,k=211/322.5,m=306.8/607.2,l=67.8,q=1012.2,by=1401.6;
+  const doors=g=>{poly(g,[[l,-F],[l,by],[l-F,by+k*F],[-F-F,-F]],'#b19b80');poly(g,[[q,-F],[q,by],[q+F,by+k*F],[F+F,-F]],'#b19b80')};
+  ART.bg.forEach(e=>paint(g,new Path2D(e.d),e));
+  g.fillStyle='#88a1c5';g.fillRect(0,-F,1080,F+80);doors(g);
+  [front,g]=layer(cv.width,cv.height);set(g);
+  poly(g,[[96.4,1393.8],[1008.8,1393.8],[1264.1,2000.9],[-158.9,2000.9]],'#b19b80');
+  poly(g,[[-F,1447.1],[F,1447.1],[F,F],[-F,F]],'#b19b80');
+  poly(g,[[178.5,1447.1],[951.8,1447.1],[951.8+m*F,1447.1+F],[178.5-m*F,1447.1+F]],'#60705f');
+  g.save();g.beginPath();g.rect(-F-F,-F,F+F,F+F+F);g.rect(1080,-F,F+F,F+F+F);g.clip();doors(g);g.restore();
+  // 사람
+  const sprite=({box:b,els},red)=>{const[c,g]=layer((b[2]-b[0])*V.s,(b[3]-b[1])*V.s);g.setTransform(V.s,0,0,V.s,-b[0]*V.s,-b[1]*V.s);
+    els.forEach(([p,e],j)=>paint(g,p,red&&j===4?{f:'#e0443a'}:e));return[c,b]};
+  S.forEach(a=>{a.sp=a.looks.map(k=>k&&sprite(k));a.rs=a.looks.map(k=>k&&sprite(k,true))});
+  snowSp=ART.snow.map(n=>{const[c,g]=layer(56*V.s,56*V.s);g.setTransform(V.s,0,0,V.s,(28-n.x)*V.s,(28-n.y)*V.s);n.els.forEach(e=>paint(g,new Path2D(e.d),e));return c});
+}
+addEventListener('resize',layout);
+
+/* ───────── 진행 ───────── */
+let game=null,bits=[];
+const now=()=>performance.now()/1000;
+const songT=()=>ac.currentTime-game.t0-(ac.outputLatency||0);
+async function start(s){
+  initAudio();if(game||start.busy)return;start.busy=true;await ready;start.busy=false;
+  const B=60/s.bpm[0],lead=s.m===3?3:4;
+  game={s,B,t0:ac.currentTime+Math.max(lead*B+.25,2.6),hit:0,line:-1,notes:s.notes.map(n=>({...n,t:n.beat*B,len:n.d*B,st:0}))};
+  accompany(game.t0,B,s,lead);$('sheet').className='play';count();lyric(0);document.activeElement.blur();
+}
+function count(){$('count').textContent=`${game.hit} / ${game.notes.length}`}
+function lyric(li){
+  game.line=li;const p=$('lyric');p.textContent='';let box;
+  game.notes.forEach(n=>{if(n.line!==li||!n.w)return;const e=document.createElement('i');e.textContent=n.w.replace(/-$/,'');n.el=e;
+    if(!box){box=document.createElement('span');p.append(box,' ')}
+    box.append(e);if(!/-$/.test(n.w))box=null});
+}
+function stop(done){
+  if(!game)return;const g=game;game=null;
+  bellBus.gain.setTargetAtTime(0,ac.currentTime,done?.4:.05);
+  $('sheet').className='';$('title').textContent='';
+  if(done){const n=g.notes.length,r=g.hit/n;
+    $('title').textContent=`${n}음 중 ${g.hit}음! `+(r===1?'완벽한 합창이야':r>.8?'멋진 합창이야':r>.5?'꽤 맞았어':'다시 불러보자')}
+}
+function perform(i,m,dur){
+  const a=S[i],t=now();a.t=t;a.until=t+dur;a.v=m>=72?2:m<60?3:1;sing(m,dur);
+}
+function hit(n){
+  n.st=1;game.hit++;perform(n.lane,n.m,Math.max(.16,n.len*.9));S[n.lane].red=-9;S[n.lane].last=now();count();
+  const[x,y]=S[n.lane].tip,t=now();
+  for(let k=0;k<9;k++){const a=-Math.PI*(k+.5)/9;bits.push({x,y:y-8,vx:Math.cos(a)*(150+k%3*50),vy:Math.sin(a)*(170+k%2*70),t,r:5+k%3*2})}
+}
+function tap(i){
+  initAudio();
+  if(game){const t=songT(),n=game.notes.find(n=>!n.st&&n.lane===i&&Math.abs(n.t-t)<=OK);if(n)return hit(n);
+    if(now()-(S[i].last||-9)<.12)return;if(t>-.5)S[i].red=now()}
+  perform(i,[60,62,64,65,67,69,71][i],.28);
+}
+function frame(){
+  requestAnimationFrame(frame);if(!back)return;
+  const t=now(),T=game?songT():0;
+  if(game){
+    for(const n of game.notes){
+      if(!n.st&&T>n.t+OK){n.st=2;S[n.lane].red=t}
+    }
+    let cur=0;game.notes.forEach((n,i)=>{if(T>=n.t-.02)cur=i});
+    if(game.notes[cur].line!==game.line)lyric(game.notes[cur].line);
+    for(const n of game.notes)if(n.el&&T>=n.t-.02)n.el.className='on';
+    if(T>game.s.total*game.B+.6)stop(true);
+  }
+  cx.setTransform(1,0,0,1,0,0);cx.drawImage(back,0,0);
+  for(const a of Z){
+    const on=t<a.until,v=on?a.v:0,[c,b]=a.sp[v],q=on?Math.max(0,1-(t-a.t)/.18):0,h=c.height*(1+.03*q);
+    cx.drawImage(c,Math.round(V.ox+b[0]*V.s),Math.round(V.oy+b[3]*V.s-h),c.width,h);
+    const k=1-Math.max(0,t-a.red-.6)/.5; // 틀리면 얼굴이 빨개졌다가 서서히 돌아온다
+    if(k>0){cx.globalAlpha=k;cx.drawImage(a.rs[v][0],Math.round(V.ox+b[0]*V.s),Math.round(V.oy+b[3]*V.s-h),c.width,h);cx.globalAlpha=1}
+  }
+  cx.setTransform(V.s,0,0,V.s,V.ox,V.oy);
+  if(game){
+    const at=n=>{const dt=n.t-T,[x,y]=S[n.lane].tip,x0=ART.snow[n.lane].x,yy=y-22-dt*SPEED,f=Math.min(1,Math.max(0,yy/(y-22)));return[x0+(x-x0)*f,yy,dt]};
+    const top=-V.oy/V.s-40,fade=dt=>dt<0?Math.max(0,1+dt/.45):1;
+    game.notes.forEach((n,i)=>{if(!n.duo)return;const h=game.notes[i+1];if(n.st===1||h.st===1)return;
+      const a=at(n),b=at(h);if(Math.max(a[1],b[1])<top||a[2]<-.45)return;
+      cx.globalAlpha=fade(a[2]);cx.beginPath();cx.moveTo(a[0],a[1]);cx.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+46,b[0],b[1]);
+      cx.lineCap='round';cx.lineWidth=13;cx.strokeStyle='#000';cx.stroke();cx.lineWidth=6;cx.strokeStyle='#fff';cx.stroke()});
+    for(const n of game.notes){if(n.st===1)continue;const[x,y,dt]=at(n);if(y<top||dt<-.45)continue;
+      cx.globalAlpha=fade(dt);cx.drawImage(snowSp[n.lane],x-28,y-28,56,56)}
+  }
+  cx.globalAlpha=1;
+  bits=bits.filter(b=>t-b.t<.55);
+  for(const b of bits){const u=t-b.t;cx.globalAlpha=1-u/.55;cx.beginPath();cx.arc(b.x+b.vx*u,b.y+b.vy*u+420*u*u,b.r,0,7);cx.fillStyle='#fff';cx.fill();cx.lineWidth=2.5;cx.strokeStyle='#000';cx.stroke()}
+  cx.globalAlpha=1;cx.setTransform(1,0,0,1,0,0);cx.drawImage(front,0,0);
+}
+
+/* ───────── 입력 ───────── */
+function pick(px,py){
+  const r=cv.width/innerWidth,x=(px*r-V.ox)/V.s,y=(py*r-V.oy)/V.s;
+  if(x<40||x>1040||y<0||y>1394)return -1;
+  // 겹친 곳은 앞사람 우선, 빈 곳은 가장 가까운 사람
+  for(const a of[...Z].reverse())for(const j of[0,2,3])if(cx.isPointInPath(a.looks[0].els[j*2][0],x,y))return S.indexOf(a);
+  return S.reduce((m,a,i)=>Math.abs(a.x-x)<Math.abs(S[m].x-x)?i:m,0);
+}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const i=pick(e.clientX,e.clientY);if(i>=0)tap(i)});
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key>='1'&&e.key<='7')tap(e.key-1);else if(e.key==='Escape')stop()});
+SONGS.forEach(s=>{const b=document.createElement('button'),l=document.createElement('li');b.textContent=s.title;b.onclick=()=>start(s);l.append(b);$('songs').append(l)});
+$('stop').onclick=()=>stop();
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+layout();frame();
+</script>
+</body>
+</html>
