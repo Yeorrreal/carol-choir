@@ -76,7 +76,7 @@ for(const s of SONGS){
   s.total=t}
 /* ───────── 소리 ───────── */
 let ac,voiceBus,bellBus,master;
-// 실제 음성에서 만든 '아' 샘플(s + 미디 번호). 압축 때 생긴 앞쪽 무음은 잘라서 재생
+// 직접 녹음한 목소리로 만든 '아' 샘플(s + 미디 번호). 압축 때 생긴 앞쪽 무음은 잘라서 재생
 const SMP={},dec=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100);
 const ready=Promise.all(Object.entries(VOICES).map(([k,b])=>new Promise(ok=>{
   const u=Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer;
@@ -157,7 +157,7 @@ const now=()=>performance.now()/1000;
 const songT=()=>ac.currentTime-game.t0-(ac.outputLatency||0);
 async function start(s){
   initAudio();if(game||start.busy)return;start.busy=true;await ready;start.busy=false;
-  const B=60/s.bpm[0],lead=s.m===3?3:4;
+  const B=60/s.bpm[1],lead=s.m===3?3:4;
   game={s,B,t0:ac.currentTime+Math.max(lead*B+.25,2.6),hit:0,line:-1,notes:s.notes.map(n=>({...n,t:n.beat*B,len:n.d*B,st:0}))};
   accompany(game.t0,B,s,lead);$('sheet').className='play';count();lyric(0);document.activeElement.blur();
 }

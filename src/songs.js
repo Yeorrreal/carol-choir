@@ -1,5 +1,5 @@
 /* 악보. 음:박:음절 (r = 쉼표, 음절 끝 '-' = 다음 음절과 한 단어). 모두 도 = C로 옮김
-   Joy: Antioch / Hark, Silent, Noel: Open Hymnal Project / O Holy Night: Mutopia(Adam 원보), 점음표는 셋잇단 느낌으로 */
+   Joy: Antioch / Hark, Silent, Noel, Angels: Open Hymnal Project / O Holy Night: Mutopia(Adam 원보), 점음표는 셋잇단 느낌으로 */
 const SONGS=[
 {title:'Joy to the World',bpm:[58,80],m:2,pick:0,duet:{0:'e4',2:'e4',4:'c4',6:'e4',8:'f4',10:'g4',12:'e4',24:'e4',28:'d4',30.5:'e4',34:'c4',36:'e4'},
  chords:'C*5 G C*2 F*2 G*2 C*14 G*4 C F C F C G C*2',lines:[
@@ -51,4 +51,14 @@ const SONGS=[
  "a4:.5:On b4:.5:a c5:1:cold b4:1:win- a4:1:ter's g4:1:night a4:1 b4:1:that c5:1:was g4:1 f4:1:so e4:2:deep.",
  "e4:.5:No- d4:.5 c4:1.5:el, d4:.5 e4:.5:No- f4:.5 g4:2:el, c5:.5:No- b4:.5 a4:2:el, a4:1:No- g4:2:el, g4:1",
  "c5:1:Born b4:1:is a4:1:the g4:1:King a4:1 b4:1:of c5:1:Is- g4:1 f4:1:ra- e4:2:el."]},
+{title:'Angels We Have Heard on High',bpm:[84,120],m:4,pick:0,long:2,
+ chords:'C*4 G*2 C*2 C G C*2 C G C*2 C*4 G*2 C*2 C G C*2 C G C*2 C*2 Am C Dm*2 G*2 C*2 F Dm G*4 C G C F C*2 G*2 C*2 Am C Dm*2 G*2 C*2 F Dm G*4 C G C F C*2 G*2 C*4',lines:[
+ "e4:1:An- e4:1:gels e4:1:we g4:1:have g4:1.5:heard f4:.5:on e4:2:high",
+ "e4:1:Sweet- d4:1:ly e4:1:sing- g4:1:ing e4:1.5:o'er d4:.5:the c4:2:plains,",
+ "e4:1:And e4:1:the e4:1:moun- g4:1:tains g4:1.5:in f4:.5:re- e4:2:ply",
+ "e4:1:E- d4:1:cho- e4:1:ing g4:1:their e4:1.5:joy- d4:.5:ous c4:2:strains.",
+ "g4:2:Glo- a4:.5 g4:.5 f4:.5 e4:.5 f4:2 g4:.5 f4:.5 e4:.5 d4:.5 e4:2 f4:.5 e4:.5 d4:.5 c4:.5 d4:1.5 g3:.5:ri- g3:2:a,",
+ "c4:1:in d4:1:ex- e4:1:cel- f4:1:sis e4:2:De- d4:1:o! r:1",
+ "g4:2:Glo- a4:.5 g4:.5 f4:.5 e4:.5 f4:2 g4:.5 f4:.5 e4:.5 d4:.5 e4:2 f4:.5 e4:.5 d4:.5 c4:.5 d4:1.5 g3:.5:ri- g3:2:a,",
+ "c4:1:in d4:1:ex- e4:1:cel- f4:1:sis e4:2:De- d4:2 c4:4:o!"]},
 ];
