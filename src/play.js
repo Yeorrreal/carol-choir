@@ -34,7 +34,7 @@ function rest(){
   seek(T-1.6);for(const n of game.notes)if(n.st===2&&n.t>T-1.6)n.st=0;
 }
 function perform(i,m,dur){
-  const a=S[i],t=now();a.t=t;a.until=t+dur;a.v=m>=72?2:m<60?3:1;sing(m,dur);
+  const a=S[i],t=now();a.t=t;a.until=t+dur;sing(m,dur,i);
 }
 // 연달아 놓치면 판정을 슬쩍 넓혀 준다
 const slack=()=>Math.min(.06,game.lost*.015);
@@ -66,7 +66,7 @@ function tap(i,age=0){
     // 눈이 가까이 있는데 엉뚱하게 눌렀을 때만 빨개진다. 쉬는 곳이나 기다리는 동안은 마음껏
     if(!game.wait&&game.notes.some(n=>n.t-T<.5&&T-n.t<LATE&&(n.t>0||T>-EARLY))){a.red=t;emit('wrong',i)}
   }
-  perform(i,[60,62,64,65,67,69,71][i],.28);
+  perform(i,(game?game.s.own:[60,62,64,65,67,69,71])[i],.28);
 }
 function tick(T,t){
   if(!game.wait)for(const n of game.notes)if(!n.st&&T>n.t+late(n)){

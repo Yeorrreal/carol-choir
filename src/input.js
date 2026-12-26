@@ -9,7 +9,7 @@ function pick(px,py,age=0){
   if(x<0||x>1080||y>1440)return -1;
   const t=now(),far=i=>Math.abs(laneX(i,y)-x);
   // 겹친 곳은 앞사람(옷·얼굴·모자·책) 우선, 빈 곳은 가장 가까운 줄
-  let p=S.indexOf([...Z].reverse().find(a=>{const e=(a.looks[t<a.until?a.v:0]||a.looks[0]).els;return[0,4,6,8,10,12].some(j=>cx.isPointInPath(e[j][0],x,y))}));
+  let p=S.indexOf([...Z].reverse().find(a=>{const e=a.looks[t<a.until?1:0].els;return[0,4,6,8,10,12].some(j=>cx.isPointInPath(e[j][0],x,y))}));
   if(p<0)p=S.reduce((m,a,i)=>far(i)<far(m)?i:m,0);
   // 누른 사람은 부를 음이 없는데 경계를 살짝 넘은 옆에 지금 부를 사람이 있으면 그쪽
   if(game&&ac.state==='running'){
@@ -27,8 +27,9 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('gesturestart',e=>e.preventDefault());
 document.documentElement.style.touchAction='manipulation';
 addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
-  const k=/^(?:Digit|Numpad)([1-7])$/.exec(e.code);
-  if(k)tap(k[1]-1,ageOf(e));else if(e.key==='Escape')stop()});
+  // 왼쪽 단원부터 A S D F G H J(또는 1~7). 글쇠 자리로 읽어서 한글 자판이어도 된다
+  const k=/^(?:Digit|Numpad)([1-7])$/.exec(e.code),i=k?k[1]-1:['KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ'].indexOf(e.code);
+  if(i>=0)tap(i,ageOf(e));else if(e.key==='Escape')stop()});
 // 소리는 손을 뗄 때 비로소 허락되는 기기가 있다
 for(const k of['pointerup','touchend'])addEventListener(k,()=>{if(ac&&ac.state!=='running')initAudio()});
 document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden){rest();Promise.resolve(ac.suspend()).catch(()=>{})}else initAudio()});

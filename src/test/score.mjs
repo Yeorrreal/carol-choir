@@ -1,12 +1,14 @@
 // 악보 검사 + 난이도 표(크롬 없이 바로): node src/test/score.mjs
 import{readFileSync,readdirSync}from'node:fs';
 const src=n=>readFileSync(new URL('../'+n,import.meta.url),'utf8'),has=new Set(readdirSync(new URL('../voice/',import.meta.url)).map(f=>+f.match(/^s(\d+)\.m4a$/)?.[1]));
-const[SONGS,CH,OK]=new Function(src('core.js').split('/* ───────── 진행')[0]+src('songs.js')+src('score.js')+';return[SONGS,CH,OK]')();
+const[SONGS,CH,OK,midi]=new Function(src('core.js').split('/* ───────── 진행')[0]+src('songs.js')+src('score.js')+';return[SONGS,CH,OK,midi]')();
 const GAP=.29,LANE=.18,PART=.45; // 화음 앞뒤 여유, 같은 사람 연타, 화음 맡은 사람이 직전에 부른 뒤(초)
 let bad=0;const rows=[],f=x=>+x.toFixed(2);
 for(const s of SONGS){
   const B=60/s.bpm[1],no=(n,m)=>{bad++;console.log(`BAD ${s.title} ${n?n.beat+'박 '+(n.w||''):''}: ${m}`)},N=s.notes,at=[...new Set(N.map(n=>n.beat))];
   if(Math.abs(s.total-s.ch.length)>.01)no(0,`박 합 ${s.total} ≠ 코드 합 ${s.ch.length}`);
+  const who=s.who.split(/[| ]/).map(x=>N.find(n=>n.m===midi(x))),W=N.map(n=>n.lane);if(s.own.length!==7||W.includes(-1)||who.includes(undefined))no(0,'who에 빠지거나 남는 음');
+  if(N.some(a=>N.some(b=>a.m<b.m&&a.lane>b.lane)))no(0,'왼쪽이 더 높음');
   s.ch.forEach(c=>{if(CH[c]?.length!==4)no(0,'모르는 코드 '+c)});
   let same=9,duo=0,pre=9;const last={};
   N.forEach((n,i)=>{

@@ -4,7 +4,7 @@ const b=await open();let bad=0;
 const ok=(name,v,want)=>{const g=JSON.stringify(v)===JSON.stringify(want);if(!g)bad++;console.log(g?'OK ':'BAD',name,g?'':JSON.stringify(v)+' ≠ '+JSON.stringify(want))};
 const near=(name,v,want,d)=>{const g=Math.abs(v-want)<=d;if(!g)bad++;console.log(g?'OK ':'BAD',name,(+v).toFixed(3))};
 try{
-await b.ev(`await ready;globalThis.W=0;globalThis.SUNG=[];on('wrong',()=>W++);const sing0=sing;sing=(m,d)=>{SUNG.push([m,d]);sing0(m,d)};
+await b.ev(`await ready;globalThis.W=0;globalThis.SUNG=[];on('wrong',()=>W++);const sing0=sing;sing=(m,d,i)=>{SUNG.push([m,d]);sing0(m,d,i)};
  globalThis.go=async i=>{if(game)stop();start(SONGS[i]);while(!game)await new Promise(r=>setTimeout(r,10));while(ac.state!=='running')await new Promise(r=>setTimeout(r,10))};
  // 지금 기준 몇 초 뒤 음들로 악보를 바꿔치기: [[몇 초 뒤, 사람, 길이]]
  globalThis.put=(...a)=>{const T=songT();game.wait=null;game.lost=0;game.hit=0;W=0;SUNG=[];S.forEach(s=>{s.last=-9;s.red=-9;s.until=-1});
@@ -33,11 +33,14 @@ for(const[l,m]of[[1,3],[0,1],[5,6],[2,4]]){
   const p=await b.ev(`(put([.1,${l}],[.1,${m}]),[at(${l}),at(${m})])`);await b.touch(p,30);ok('두 손가락 '+l+'+'+m,await b.ev(`[st(),W]`),['11',0])}
 const tips=await b.ev(`S.map((a,i)=>(put([.1,0]),[(a.tip[0]*V.s+V.ox)*innerWidth/cv.width,(a.tip[1]*V.s+V.oy)*innerWidth/cv.width]))`);let hits='';
 for(let i=0;i<7;i++){await b.ev(`put([.1,${i}])`);await b.touch([tips[i]],20);hits+=await b.ev(`st()`)}ok('모자 끝 일곱 곳을 진짜로 터치',hits,'1111111');
-ok('높은·낮은 음을 부르는 동안에도 눌린다',await j(`const o=[];for(const v of[1,2,3])for(let i=0;i<7;i++){S[i].v=v;S[i].until=now()+9;if(pick(...at(i))!==i)o.push([v,i]);S[i].until=-1}return o`),[]);
+ok('부르는 동안에도 눌린다',await j(`const o=[];for(let i=0;i<7;i++){S[i].until=now()+9;if(pick(...at(i))!==i)o.push(i);S[i].until=-1}return o`),[]);
 ok('그만두면 입을 다문다',await j(`tap(3);const a=now()<S[3].until;stop();return[a,now()<S[3].until]`),[true,false]);await b.ev(`go(1)`);
 ok('모자·하늘·얼굴·책 → 그 사람',await j(`stop();const o=[];for(let i=0;i<7;i++)for(const y of[-100,200,500,S[i].tip[1]-22,S[i].tip[1]+4,S[i].tip[1]+130]){const p=pick(...at(i,y));if(p!==i)o.push([i,y,p])}return o`),[]);
 await b.ev(`go(1)`);
 ok('경계에서 살짝 벗어나면 부를 사람에게',await b.ev(`(()=>{const y=400,x=(laneX(2,y)+laneX(3,y))/2+9,p=()=>pick((x*V.s+V.ox)*innerWidth/cv.width,(y*V.s+V.oy)*innerWidth/cv.width);put([3,2]);const a=p();put([0,2]);const b=p();put([0,2],[.3,3]);return[a,b,p()]})()`),[3,2,3]);
+// 키보드(진짜 글쇠, 한글 자판 상태)
+{let o='';for(const[i,c]of[...'ASDFGHJ'].entries()){await b.ev(`put([.1,${i}])`);await b.send('Input.dispatchKeyEvent',{type:'keyDown',code:'Key'+c,key:'ㅁㄴㅇㄹㅎㅗㅓ'[i]});await b.send('Input.dispatchKeyEvent',{type:'keyUp',code:'Key'+c});o+=await b.ev('st()')}ok('ASDFGHJ → 왼쪽부터 일곱 명',o,'1111111');
+ await b.ev(`put([.1,0],[.1,2])`);await Promise.all(['A','D'].map(c=>b.send('Input.dispatchKeyEvent',{type:'keyDown',code:'Key'+c})));ok('글쇠 두 개로 화음',await b.ev('[st(),W]'),['11',0])}
 // 시작 전, 첫 음 기다리기
 await b.ev(`go(1)`);
 ok('시작 전에는 마음껏',await b.ev(`(W=0,tap(4),tap(6),W)`),0);

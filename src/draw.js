@@ -3,7 +3,7 @@
 let back;const{cv,cx,V,look,S,Z,layer,paint,poly,layout,draw}=(()=>{
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const V={s:1,ox:0,oy:0};let front,field,snowSp;
-/* 키는 원본 그림 그대로. 높은 옥타브를 부를 때는 옷자락이 늘어나 커지고, 낮은 옥타브에서는 움츠린다.
+/* 키는 원본 그림 그대로. 음이 높거나 낮다고 커지거나 작아지지 않는다(숨 쉬고 박자 타는 만큼만 움직인다).
    사람은 옷·목깃·머리·입·책 조각을 미리 그려두고 변형만 한다. 쉬는 그림의 머리를 th만큼 돌려 옮기면 노래하는 그림의 머리와 겹치므로,
    p(0 쉼 ~ 1 노래)로 두 그림 사이를 잇는다 */
 const pts=d=>[...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]);
@@ -16,8 +16,8 @@ function rig(a){
   if(P.length===Q.length){A=av(P);B=av(Q);let u=0,w=0;P.forEach((v,i)=>{const x=v[0]-A[0],y=v[1]-A[1],X=Q[i][0]-B[0],Y=Q[i][1]-B[1];u+=x*Y-y*X;w+=x*X+y*Y});th=Math.atan2(u,w)}
   const fd=mid(d[4]),r=rot([fd[0]-A[0],fd[1]-A[1]],th),hem=bbox([d[0]])[3];
   return{th,fd,fs:[r[0]+B[0],r[1]+B[1]],mc:mid(s[18]),bk:mid(s[10])[1]-mid(d[10])[1],hem,cut:hem-62,side:Math.sign(a.tip[0]-a.x)}}
-const S=ART.singers.map((a,i)=>({z:a.z,x:a.x,tip:a.tip,looks:[look(a.def),look(a.sing)],...rig(a),dh:[0,0,i<4?a.tip[1]-690+i*20:0,i>3?-75:0],
-  until:-1,t:-9,red:-9,v:1,p:0,pv:0,h:0,hv:0,m:0,mv:0,l:0,hy:0,hr:0,nx:9,wt:-9,mt:-9,seen:-9,mate:-1,live:[...a.tip]}));
+const S=ART.singers.map((a,i)=>({z:a.z,x:a.x,tip:a.tip,looks:[look(a.def),look(a.sing)],...rig(a),
+  until:-1,t:-9,red:-9,p:0,pv:0,h:0,hv:0,m:0,mv:0,l:0,hy:0,hr:0,nx:9,wt:-9,mt:-9,seen:-9,mate:-1,live:[...a.tip]}));
 const Z=[...S].sort((a,b)=>a.z-b.z);
 const layer=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(w));c.height=Math.max(1,Math.ceil(h));return[c,c.getContext('2d')]};
 function paint(g,p,e){if(e.f){g.fillStyle=e.f;g.fill(p)}else{g.strokeStyle='#000';g.lineWidth=e.w;g.lineCap=e.c==1?'round':'butt';g.stroke(p)}}
@@ -77,7 +77,7 @@ function move(a,i,t,T,dt){
   let nx=9;if(game)for(const n of game.notes)if(!n.st&&n.lane===i&&n.t-T<nx)nx=n.t-T;
   // 같은 음이 이어지면 다음 눈이 닿기 직전에 숨을 고른다
   const on=t<a.until&&!(nx<.1&&t-a.t>.09),held=t-a.t,q=!calm.matches,B=game?game.B:0;a.on=on;
-  let h=on?a.dh[a.v]||0:0,p=on?1:0,l=0,hy=0,hr=0;
+  let h=0,p=on?1:0,l=0,hy=0,hr=0;
   if(a.t!==a.seen){a.seen=a.t;a.m=Math.min(a.m,.25);if(q)a.hv-=130} // 새 음마다 입을 다시 벌린다
   if(q){
     h+=Math.sin(t*1.5+i*1.9)*(game?1.5:3);l=Math.sin(t*.8+i*2.4)*.007;

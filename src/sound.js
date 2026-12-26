@@ -33,8 +33,8 @@ const live=[],turn=[];let oops=-1;
 on('wrong',i=>oops=i); // 바로 뒤의 sing이 삑사리가 된다
 on('end',({done})=>{if(!done)live.forEach(v=>v&&hush(v,ac.currentTime,.07))});
 function hush(v,at,k){if(at>=v.end)return;v.end=at;v.q.gain.cancelScheduledValues(at);v.q.gain.setTargetAtTime(0,at,k)}
-function sing(m,dur,at=ac.currentTime){
-  const i=laneOf(m),crack=oops===i,r=Math.random,p=live[i];oops=-1;
+function sing(m,dur,i,at=ac.currentTime){
+  const crack=oops===i,r=Math.random,p=live[i];oops=-1;
   turn[i]=dur<.95&&!turn[i];const s=(turn[i]&&SMP['s'+m+'b'])||SMP['s'+m]||SMP['s'+m+'b'];if(!s)return;
   const tied=p&&at<p.end+.06;if(p)hush(p,at,.022);
   if(crack)dur=.34;
